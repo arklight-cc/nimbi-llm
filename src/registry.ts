@@ -1,9 +1,10 @@
+import type { LlmRole, LlmService } from '@arklight/nimbi-kernel';
 import type { LlmConfig } from './config.ts';
 import { OpenAiCompatibleProvider } from './openaiCompatible.ts';
 import { resolveProvider } from './presets.ts';
 import { LlmError, type LlmJsonRequest, type LlmProvider, type LlmRequest } from './types.ts';
 
-export type LlmRole = 'dialogue' | 'extract';
+export type { LlmRole } from '@arklight/nimbi-kernel';
 
 /** When the main endpoint fails, retries once on the fallback. */
 export function withFallback(primary: LlmProvider, fallback: LlmProvider): LlmProvider {
@@ -37,7 +38,7 @@ export function withFallback(primary: LlmProvider, fallback: LlmProvider): LlmPr
 }
 
 /** Builds named connections from the config. */
-export class LlmRegistry {
+export class LlmRegistry implements LlmService {
   private readonly cache = new Map<string, LlmProvider>();
 
   constructor(
