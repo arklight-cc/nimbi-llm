@@ -22,7 +22,7 @@ jobs:
         # macOS is skipped: it uses the free minutes much faster
         os: [windows-latest, ubuntu-latest]
     steps:
-      # The kernel repository is private; reading it needs the org secret NIMBI_READ_TOKEN.
+      # The kernel repository is private; reading it needs the repository secret NIMBI_READ_TOKEN (read-only, nimbi-kernel only).
       - name: check the token
         id: token
         shell: bash
