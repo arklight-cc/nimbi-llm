@@ -214,12 +214,11 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     if (res.ok) return;
     const detail = (await res.text().catch(() => '')).slice(0, 300);
     const s = res.status;
-    if (s === 401 || s === 403) {
-      throw this.err('auth', `authentication failed (${s}). Check the API key. ${detail}`);
-    }
+    // 403 is not always the key (a spending limit reached, a model not allowed): the detail says which
+    if (s === 401) throw this.err('auth', `authentication failed (401). Check the API key. ${detail}`);
     if (s === 429) throw this.err('rate_limited', `rate limited. ${detail}`);
     if (s >= 500 || s === 408) throw this.err('unavailable', `endpoint error (${s}). ${detail}`);
-    throw this.err('bad_response', `request rejected (${s}). ${detail}`);
+    throw this.err('bad_response', `errored (${s}). ${detail}`);
   }
 
   private err(kind: LlmError['kind'], message: string): LlmError {

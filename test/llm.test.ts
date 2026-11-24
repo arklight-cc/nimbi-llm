@@ -107,6 +107,13 @@ describe('common errors', () => {
     const p = registry({ x: { baseUrl: m.baseUrl, model: 'm' } }).provider('x');
     await expect(collect(p.stream(req))).rejects.toMatchObject({ kind, provider: 'x' });
   });
+  it('HTTP 403 is not blamed on the key (a spending limit also answers 403)', async () => {
+    const m = await mock((r, res) => json(res, 403, { error: { message: 'daily budget exceeded' } }));
+    const p = registry({ x: { baseUrl: m.baseUrl, model: 'm' } }).provider('x');
+    const e = await collect(p.stream(req)).catch((x: Error) => x);
+    expect(e).toMatchObject({ kind: 'bad_response', message: expect.stringMatching(/^errored \(403\).*daily budget exceeded/) });
+    expect((e as Error).message).not.toMatch(/API key/);
+  });
 
   it('asks whether a local endpoint that is not running has been started', async () => {
     const p = registry({ lm: { preset: 'lmstudio', baseUrl: 'http://127.0.0.1:9/v1', model: 'm' } }).provider('lm');
