@@ -10,7 +10,6 @@ export class LlmModule implements NimbiModule {
   readonly id = 'llm';
   readonly configSection = 'llm';
   readonly provides = ['llm'];
-  readonly needs = [];
 
   async start(ctx: ModuleContext): Promise<void> {
     const reg = new LlmRegistry(parseSection(llmConfigSchema, ctx.config, 'llm'));
