@@ -12,7 +12,8 @@ export class LlmModule implements NimbiModule {
   readonly provides = ['llm'];
 
   async start(ctx: ModuleContext): Promise<void> {
-    const reg = new LlmRegistry(parseSection(llmConfigSchema, ctx.config, 'llm'));
+    const cfg = parseSection(llmConfigSchema, ctx.config, 'llm');
+    const reg = new LlmRegistry(cfg);
     for (const role of ['dialogue', 'extract'] as const) {
       try {
         ctx.log.info(`${role} model: ${reg.forRole(role).name}`);
@@ -20,6 +21,8 @@ export class LlmModule implements NimbiModule {
         ctx.log.warn(`no ${role} model: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
+    const own = Object.entries(cfg.jobs).filter(([, name]) => name);
+    if (own.length) ctx.log.info(`models by job: ${own.map(([job, name]) => `${job} ${name}`).join(', ')}`);
     ctx.services.provide('llm', reg);
   }
 

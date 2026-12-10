@@ -46,6 +46,25 @@ describe('resolving endpoints', () => {
   });
 });
 
+describe('a model per job', () => {
+  const providers = { q: { preset: 'lmstudio' }, g: { preset: 'ollama' }, h: { preset: 'lmstudio', baseUrl: 'http://127.0.0.1:9/v1' } };
+  it('a job with its own model uses it; the others use their group', () => {
+    const reg = registry(providers, { dialogue: 'q', extract: 'g', jobs: { judge: 'g', diary: 'h', alone: '' } });
+    expect(['talk', 'judge', 'alone', 'memory', 'diary'].map((j) => reg.nameFor(j as 'talk'))).toEqual(['q', 'g', 'q', 'g', 'h']);
+    expect(reg.forRole('judge').name).toBe('g');
+  });
+  it('an unknown job or a missing model is a clear config error', () => {
+    expect(() => parse({ providers, jobs: { singing: 'q' } })).toThrow(/no such job/);
+    expect(() => parse({ providers, jobs: { talk: 'nope' } })).toThrow(/does not exist/);
+  });
+  it('a temperature goes into the request, and extraBody still wins', () => {
+    const p = resolveProvider('x', parse({ providers: { x: { temperature: 0.6 } } }).providers.x!, {});
+    expect(p.extraBody).toEqual({ temperature: 0.6 });
+    const q = resolveProvider('y', parse({ providers: { y: { temperature: 0.6, extraBody: { temperature: 0.3 } } } }).providers.y!, {});
+    expect(q.extraBody).toEqual({ temperature: 0.3 });
+  });
+});
+
 describe('streaming replies', () => {
   it('returns fragments in order even when lines arrive split', async () => {
     const m = await mock((r, res) => sse(res, ['hel', 'lo.', ' Next one'], { gapMs: 1 }));

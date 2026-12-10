@@ -41,7 +41,7 @@ export function resolveProvider(
     model: cfg.model,
     jsonMode: cfg.jsonMode ?? preset.jsonMode,
     maxTokensParam: cfg.maxTokensParam,
-    extraBody: cfg.extraBody,
+    extraBody: cfg.temperature === undefined ? cfg.extraBody : { temperature: cfg.temperature, ...cfg.extraBody },
     ...thinkingParams(baseUrl, cfg.thinking),
     timeoutMs: cfg.timeoutMs,
     isLocal: /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(baseUrl),

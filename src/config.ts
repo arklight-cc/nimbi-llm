@@ -1,4 +1,4 @@
-import { z } from '@arklight/nimbi-kernel';
+import { LLM_JOBS, type LlmJob, z } from '@arklight/nimbi-kernel';
 
 /** One endpoint (a cloud service, LM Studio, Ollama, ...). */
 export const llmProviderSchema = z.object({
@@ -19,7 +19,9 @@ export const llmProviderSchema = z.object({
    * model sends nothing and leaves it to the model's default.
    */
   thinking: z.enum(['off', 'on', 'model']).default('off'),
-  /** Added to the request body as is (model-specific settings). Wins over thinking. */
+  /** How varied the replies are (sent as temperature). Not set: the endpoint's default. */
+  temperature: z.number().min(0).max(2).optional(),
+  /** Added to the request body as is (model-specific settings). Wins over thinking and temperature. */
   extraBody: z.record(z.unknown()).default({}),
   /** How long to wait for the first response bytes. */
   timeoutMs: z.number().int().positive().default(30_000),
@@ -35,6 +37,11 @@ export const llmConfigSchema = z
     extract: z.string().default(''),
     /** Tried once when the main endpoint is down. */
     fallback: z.string().default(''),
+    /**
+     * A model for one job (talk, text, initiative, judge, alone, dream under dialogue; memory, diary under
+     * extract). A job not listed, or listed empty, uses its group's (dialogue or extract).
+     */
+    jobs: z.record(z.string()).default({}),
     providers: z.record(llmProviderSchema).default({}),
   })
   .superRefine((v, ctx) => {
@@ -48,5 +55,13 @@ export const llmConfigSchema = z
         });
       }
     }
+    for (const [job, name] of Object.entries(v.jobs)) {
+      if (!(job in LLM_JOBS)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['jobs', job], message: `llm.jobs.${job}: no such job (${Object.keys(LLM_JOBS).join(', ')})` });
+      } else if (name && !(name in v.providers)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['jobs', job], message: `llm.jobs.${job} = "${name}" but llm.providers.${name} does not exist` });
+      }
+    }
   });
+export type { LlmJob };
 export type LlmConfig = z.infer<typeof llmConfigSchema>;

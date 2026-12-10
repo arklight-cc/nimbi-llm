@@ -1,4 +1,4 @@
-import type { LlmRole, LlmService } from '@arklight/nimbi-kernel';
+import { LLM_JOBS, type LlmJob, type LlmRole, type LlmService } from '@arklight/nimbi-kernel';
 import type { LlmConfig } from './config.ts';
 import { OpenAiCompatibleProvider } from './openaiCompatible.ts';
 import { resolveProvider } from './presets.ts';
@@ -60,9 +60,15 @@ export class LlmRegistry implements LlmService {
     return made;
   }
 
-  /** The connection assigned to a role (dialogue or extract), with the fallback layered on when set. */
+  /** The connection name for a role: a job's own, else its group's (dialogue or extract). Empty: none. */
+  nameFor(role: LlmRole): string {
+    if (role === 'dialogue' || role === 'extract') return this.cfg[role];
+    return this.cfg.jobs[role] || this.cfg[LLM_JOBS[role as LlmJob]];
+  }
+
+  /** The connection assigned to a role or job, with the fallback layered on when set. */
   forRole(role: LlmRole): LlmProvider {
-    const name = this.cfg[role];
+    const name = this.nameFor(role);
     if (!name) throw new LlmError('config', `llm.${role} is not set`, role);
     const primary = this.provider(name);
     const fb = this.cfg.fallback;
