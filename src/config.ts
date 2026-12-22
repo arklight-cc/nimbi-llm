@@ -42,6 +42,11 @@ export const llmConfigSchema = z
      * extract). A job not listed, or listed empty, uses its group's (dialogue or extract).
      */
     jobs: z.record(z.string()).default({}),
+    /**
+     * A model for replies to one person: owner, others (everyone else), or a person's id. It wins over the job's.
+     * Someone not listed uses others, and without that the job's.
+     */
+    people: z.record(z.string()).default({}),
     providers: z.record(llmProviderSchema).default({}),
   })
   .superRefine((v, ctx) => {
@@ -60,6 +65,11 @@ export const llmConfigSchema = z
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['jobs', job], message: `llm.jobs.${job}: no such job (${Object.keys(LLM_JOBS).join(', ')})` });
       } else if (name && !(name in v.providers)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['jobs', job], message: `llm.jobs.${job} = "${name}" but llm.providers.${name} does not exist` });
+      }
+    }
+    for (const [who, name] of Object.entries(v.people)) {
+      if (name && !(name in v.providers)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['people', who], message: `llm.people.${who} = "${name}" but llm.providers.${name} does not exist` });
       }
     }
   });

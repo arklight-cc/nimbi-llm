@@ -57,6 +57,12 @@ describe('a model per job', () => {
     expect(() => parse({ providers, jobs: { singing: 'q' } })).toThrow(/no such job/);
     expect(() => parse({ providers, jobs: { talk: 'nope' } })).toThrow(/does not exist/);
   });
+  it('a person with their own model uses it; the owner never falls to others', () => {
+    const reg = registry(providers, { dialogue: 'q', people: { others: 'g', '123': 'h', '456': '' } });
+    expect(['owner', '123', '456', '789', 'others', 'constructor'].map((w) => reg.forPerson(w)?.name ?? null)).toEqual([null, 'h', 'g', 'g', 'g', 'g']);
+    expect(registry(providers, { dialogue: 'q', people: { owner: 'g' } }).forPerson('789')).toBeNull();
+    expect(() => parse({ providers, people: { owner: 'nope' } })).toThrow(/does not exist/);
+  });
   it('a temperature goes into the request, and extraBody still wins', () => {
     const p = resolveProvider('x', parse({ providers: { x: { temperature: 0.6 } } }).providers.x!, {});
     expect(p.extraBody).toEqual({ temperature: 0.6 });

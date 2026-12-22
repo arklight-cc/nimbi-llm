@@ -70,6 +70,17 @@ export class LlmRegistry implements LlmService {
   forRole(role: LlmRole): LlmProvider {
     const name = this.nameFor(role);
     if (!name) throw new LlmError('config', `llm.${role} is not set`, role);
+    return this.withSpare(name);
+  }
+
+  /** The connection for replies to one person (their own, else others' unless the owner), or null when none is set. */
+  forPerson(who: string): LlmProvider | null {
+    const p = this.cfg.people;
+    const name = (Object.hasOwn(p, who) ? p[who] : '') || (who === 'owner' ? '' : p.others);
+    return name ? this.withSpare(name) : null;
+  }
+
+  private withSpare(name: string): LlmProvider {
     const primary = this.provider(name);
     const fb = this.cfg.fallback;
     return fb && fb !== name ? withFallback(primary, this.provider(fb)) : primary;
